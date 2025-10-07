@@ -1,0 +1,225 @@
+import os
+
+taille_du_plateau = 10
+
+joueur_actuel = "joueur1"
+
+joueurs = {
+    "joueur1": "0",
+    "joueur2": "O"
+}
+
+couleurs_des_pieces = {
+    "0": "white",
+    "O": "red",
+    " ": "green"
+}
+
+pieces = {
+    "joueur2": [ 
+        {"x": 1, "y": 0}, {"x": 3, "y": 0}, {"x": 5, "y": 0}, {"x": 7, "y": 0}, {"x": 9, "y": 0},
+        {"x": 0, "y": 1}, {"x": 2, "y": 1}, {"x": 4, "y": 1}, {"x": 6, "y": 1}, {"x": 8, "y": 1},
+        {"x": 1, "y": 2}, {"x": 3, "y": 2}, {"x": 5, "y": 2}, {"x": 7, "y": 2}, {"x": 9, "y": 2},
+        {"x": 0, "y": 3}, {"x": 2, "y": 3}, {"x": 4, "y": 3}, {"x": 6, "y": 3}, {"x": 8, "y": 3}
+    ],
+    "joueur1": [ 
+        {"x": 1, "y": 6}, {"x": 3, "y": 6}, {"x": 5, "y": 6}, {"x": 7, "y": 6}, {"x": 9, "y": 6},
+        {"x": 0, "y": 7}, {"x": 2, "y": 7}, {"x": 4, "y": 7}, {"x": 6, "y": 7}, {"x": 8, "y": 7},
+        {"x": 1, "y": 8}, {"x": 3, "y": 8}, {"x": 5, "y": 8}, {"x": 7, "y": 8}, {"x": 9, "y": 8},
+        {"x": 0, "y": 9}, {"x": 2, "y": 9}, {"x": 4, "y": 9}, {"x": 6, "y": 9}, {"x": 8, "y": 9}
+    ],
+}
+
+mouvement_des_pieces = {
+    "joueur2": { 
+        "droite": {"x":  1, "y": 1}, 
+        "gauche":  {"x": -1, "y": 1}
+    },
+    "joueur1": { 
+        "droite": {"x":  1, "y": -1},
+        "gauche":  {"x": -1, "y": -1}
+    }
+}
+
+def creation_du_plateau(taille):
+    plateau = []
+    for i in range(taille):
+        ligne = []
+        for j in range(taille):
+            ligne.append(' ')
+        plateau.append(ligne)
+    return plateau
+
+
+def affichage_du_tableau(plateau):
+    
+    for i in range(-1,taille_du_plateau):
+        if i==-1:
+            print('/',end='  ')
+        else:
+            print(i, end='  ')
+    print()
+    for y in range(taille_du_plateau):
+        for x in range(taille_du_plateau + 1):
+                if (x == 0):
+                    print(y, end='  ')
+                else:
+                    case_personnage = plateau[x-1][y]
+                    couleur = couleurs_des_pieces[case_personnage]
+                    print(case_personnage, end='  ')
+        print()
+
+        
+
+def changement_de_joueur(joueur_actuel):
+    if joueur_actuel == "joueur1":
+        return "joueur2"
+    return "joueur1"
+
+
+def case_occupe_par_joueur(joueur, x, y):
+    for piece in pieces[joueur]:
+        if piece['x'] == x and piece['y'] == y:
+            return True
+    return False
+
+
+def obtenir_joueur_case(x, y):
+    piece_nb = 1
+    for joueur in joueurs:
+        if case_occupe_par_joueur(joueur, x, y):
+            return joueurs[joueur]
+        piece_nb += 1
+    return ' '
+
+
+def mise_a_jour_du_plateau(plateau):
+    for y in range(taille_du_plateau):
+        for x in range(taille_du_plateau):
+            case_personnage = obtenir_joueur_case(x, y)
+            plateau[x][y] = case_personnage
+
+
+def placement_d_une_piece(joueur, piece, x, y):
+    pieces[joueur][piece]['x'] = x
+    pieces[joueur][piece]['y'] = y
+
+
+def validite_du_deplacement(nouveau_x, nouveau_y, joueur):
+    piece_dans_tableau = not (nouveau_x >= taille_du_plateau or nouveau_x < 0 or nouveau_y >= taille_du_plateau or nouveau_y < 0)
+    piece_chevauche_une_autre = case_occupe_par_joueur(joueur, nouveau_x, nouveau_y)
+    return piece_dans_tableau and not piece_chevauche_une_autre
+
+
+def index_piece(joueur, x, y):
+    index = 0
+    for piece in pieces[joueur]:
+        if piece['x'] == x and piece['y'] == y:
+            return index
+        index += 1
+    return False
+
+
+def validite_piece_choisie(x, y, joueur_actuel):
+    piece_index = index_piece(joueur_actuel, x, y)
+    if piece_index is False:
+        return False
+    return True
+
+
+def obtenir_le_déplacement_de_la_piece(joueur_actuel):
+    identite_du_joueur = "[" + joueur_actuel + "] "
+    piece_choisie = input(identite_du_joueur + "Entrer la position de la pièce à déplacer: x,y : ").split(',')
+    x = int(piece_choisie[0])
+    y = int(piece_choisie[1])
+    if not validite_piece_choisie(x, y, joueur_actuel):
+        print("La pièce ne peut pas être séléctionnée. Choisir une autre pièce")
+        return obtenir_le_déplacement_de_la_piece(joueur_actuel)
+    else:
+        piece_choisie = index_piece(joueur_actuel, x, y)
+    direction = input(identite_du_joueur + "Choisir le mouvement de la pièce: gauche ou droite : ")
+    return piece_choisie, direction
+
+
+def mouvement_de_la_piece(joueur):
+    piece, direction = obtenir_le_déplacement_de_la_piece(joueur_actuel)
+
+    x = pieces[joueur][piece]['x']
+    y = pieces[joueur][piece]['y']
+
+    decalage_x = mouvement_des_pieces[joueur][direction]['x']
+    decalage_y = mouvement_des_pieces[joueur][direction]['y']
+
+    nouveau_x = x + decalage_x
+    nouveau_y = y + decalage_y
+
+    autre_joueur = changement_de_joueur(joueur)
+
+    autre_joueur_sur_la_case = case_occupe_par_joueur(autre_joueur, nouveau_x, nouveau_y)
+
+    if autre_joueur_sur_la_case:
+        index_piece_morte = index_piece(autre_joueur, nouveau_x, nouveau_y)
+        nouveau_x += decalage_x
+        nouveau_y += decalage_y
+
+    if (validite_du_deplacement(nouveau_x, nouveau_y, joueur)):
+        if autre_joueur_sur_la_case:
+            del pieces[autre_joueur][index_piece_morte]
+        placement_d_une_piece(joueur, piece, nouveau_x, nouveau_y)
+    else:
+        print("Le déplacement est impossible. Choisir un autre déplacement.")
+        mouvement_de_la_piece(joueur)
+
+
+def dessiner(plateau):
+    os.system("clear||cls")
+    affichage_du_tableau(plateau)
+
+
+def mise_a_jour(plateau):
+    global joueur_actuel
+
+    mouvement_de_la_piece(joueur_actuel)
+
+    mise_a_jour_du_plateau(plateau)
+
+    joueur_actuel = changement_de_joueur(joueur_actuel)
+
+
+    
+def menu_principal():
+    os.system("clear||cls")
+    print("Menu principal:")
+    print()
+    print("Le joueur 1 commence la partie avec les pionts de type: 0")
+    print("Le joueur 2 joue avec les pionts de type : O")
+    print()
+    print("Appuyer sur 1 pour démarrer la partie")
+    print("Appuyer sur 2 pour revenir au terminal")
+    choix = int(input())
+    if choix == 1:
+        return True
+    
+
+début_de_la_partie = menu_principal()
+
+def boucle_de_jeu(plateau):
+    mise_a_jour(plateau)
+    dessiner(plateau)
+
+if début_de_la_partie==True:
+    plateau = creation_du_plateau(taille_du_plateau)
+    mise_a_jour_du_plateau(plateau)
+    affichage_du_tableau(plateau)
+
+    while 1:
+        boucle_de_jeu(plateau)
+        if len(pieces["joueur1"]) == 0:
+            print("GAME OVER")
+            print("Le joueur 2 a gagné")
+            break
+        elif len(pieces["joueur2"]) == 0:
+            print("GAME OVER")
+            print("Le joueur 1 a gagné")
+            break
+        
